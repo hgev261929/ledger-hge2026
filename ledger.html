@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Ledger</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23F6F3EC'/%3E%3Crect x='6' y='6' width='168' height='168' rx='30' fill='none' stroke='%231E2A26' stroke-opacity='0.12' stroke-width='3'/%3E%3Ctext x='90' y='122' font-size='96' text-anchor='middle'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%23F6F3EC'/%3E%3Ctext x='90' y='122' font-size='96' text-anchor='middle'%3E%F0%9F%92%B0%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F6F3EC;
+    --paper: #FFFFFF;
+    --ink: #1E2A26;
+    --ink-soft: #5B6862;
+    --green: #2F6B4F;
+    --green-soft: #E4EEE8;
+    --rust: #B5482B;
+    --rust-soft: #F6E7E1;
+    --gold: #A9822F;
+    --gold-soft: #F1E9D6;
+    --line: rgba(30,42,38,0.14);
+    --shadow: 0 1px 2px rgba(30,42,38,0.06), 0 8px 24px rgba(30,42,38,0.05);
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(30,42,38,0.06) 1px, transparent 0);
+    background-size: 22px 22px;
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 32px 16px 80px;
+  }
+  .wrap{ max-width: 920px; margin: 0 auto; }
+
+  /* ---- Header / stub ---- */
+  .stub{
+    background: var(--paper);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 28px 32px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .stub::before{
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; right: 128px;
+    width: 0;
+    border-left: 2px dashed var(--line);
+  }
+  .stub-top{
+    display:flex; justify-content: space-between; align-items: flex-start; gap: 24px;
+  }
+  .eyebrow{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0 0 6px;
+  }
+  h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 30px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .pay-figure{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 26px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .month-label{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-align: right;
+  }
+
+  /* gauge */
+  .gauge-box{
+    padding-left: 24px;
+    text-align: center;
+    min-width: 132px;
+  }
+  .gauge-num{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+  .gauge-cap{
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  /* ---- Summary bar chart ---- */
+  .allocation{
+    margin-top: 26px;
+  }
+  .alloc-track{
+    display:flex; height: 14px; border-radius: 8px; overflow:hidden;
+    background: #EFEBE1;
+  }
+  .alloc-seg{ height: 100%; }
+  .alloc-legend{
+    display:flex; flex-wrap:wrap; gap: 18px; margin-top: 12px;
+    font-size: 12.5px; color: var(--ink-soft);
+  }
+  .alloc-legend span.dot{
+    display:inline-block; width:8px; height:8px; border-radius: 50%;
+    margin-right: 6px; vertical-align: middle;
+  }
+  .alloc-legend strong{ color: var(--ink); font-family: 'IBM Plex Mono', monospace; font-weight:600; }
+
+  /* ---- Category cards ---- */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  @media (max-width: 760px){
+    .grid{ grid-template-columns: 1fr; }
+    .stub-top{ flex-direction:column; }
+    .stub::before{ display:none; }
+    .gauge-box{ padding-left:0; text-align:left; }
+  }
+
+  .card{
+    background: var(--paper);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 20px 20px 16px;
+    display:flex; flex-direction:column;
+  }
+  .card-head{
+    display:flex; align-items:center; justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .card-title{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 17px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .card-total{
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size: 14px;
+  }
+  .card-sub{
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin: 0 0 12px;
+  }
+  ul.items{ list-style:none; margin:0; padding:0; flex:1; }
+  ul.items li{
+    display:flex; align-items:flex-start; gap:10px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+  }
+  ul.items li:first-child{ border-top:none; }
+  ul.items li.done .item-name, ul.items li.done .item-note{ text-decoration: line-through; color: var(--ink-soft); }
+  .chk{
+    appearance:none; -webkit-appearance:none;
+    width:16px; height:16px; border-radius:50%;
+    border: 1.5px solid var(--line);
+    margin-top: 2px; flex-shrink:0; cursor:pointer;
+    position:relative;
+  }
+  .chk:checked{ background: var(--ink); border-color: var(--ink); }
+  .chk:checked::after{
+    content:"";
+    position:absolute; left:4px; top:1.5px;
+    width:4px; height:8px;
+    border: solid var(--paper);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .item-body{ flex:1; }
+  .item-name{ display:block; }
+  .item-note{ display:block; font-size: 11px; color: var(--ink-soft); }
+  .item-amt{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .card-foot{
+    display:flex; justify-content: space-between;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+  .card-foot b{ color: var(--ink); }
+
+  .remarks-section{
+    background: var(--paper);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    margin-top: 16px;
+  }
+  .remarks-label{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 15px;
+    margin: 0 0 4px;
+  }
+  .remarks-hint{
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin: 0 0 12px;
+  }
+  .remarks-section textarea{
+    width: 100%;
+    min-height: 90px;
+    resize: vertical;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--ink);
+    background: #FBFAF6;
+  }
+  .remarks-section textarea:focus{
+    outline: none;
+    border-color: var(--ink-soft);
+    background: var(--paper);
+  }
+  .save-hint{
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .save-hint.show{ opacity: 1; }
+
+  footer.note{
+    text-align:center;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin-top: 26px;
+  }
+  .reset-btn{
+    background:none; border: 1px solid var(--line); color: var(--ink-soft);
+    font-family: 'Inter', sans-serif; font-size: 11.5px;
+    padding: 6px 12px; border-radius: 20px; cursor:pointer;
+  }
+  .reset-btn:hover{ border-color: var(--ink-soft); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="stub">
+    <div class="stub-top">
+      <div>
+        <p class="eyebrow">Basic Pay · Monthly Ledger</p>
+        <h1>My Ledger</h1>
+        <div class="pay-figure" id="payFigure">RM 3,152.50</div>
+      </div>
+      <div class="gauge-box">
+        <div class="gauge-cap">Left this month</div>
+        <div class="gauge-num" id="remainFigure">RM 0.00</div>
+        <div class="gauge-cap" id="remainPct">0%</div>
+      </div>
+    </div>
+
+    <div class="allocation">
+      <div class="alloc-track" id="allocTrack"></div>
+      <div class="alloc-legend" id="allocLegend"></div>
+    </div>
+  </div>
+
+  <div class="grid" id="cardGrid"></div>
+
+  <div class="remarks-section">
+    <p class="remarks-label">General Remarks</p>
+    <p class="remarks-hint">Not tied to any category — use this for notes like fund withdrawals and top-ups.</p>
+    <textarea id="generalRemarks" placeholder="e.g. Took RM100 from Emergency Fund on 12 Aug, put back RM50 on 20 Aug, RM50 still owing."></textarea>
+    <div class="save-hint" id="remarksHint">Saved</div>
+  </div>
+
+  <footer class="note">
+    Tick items as paid/set aside for the month · <button class="reset-btn" id="resetBtn">Reset ticks</button>
+  </footer>
+</div>
+
+<script>
+const BASIC_PAY = 3152.50;
+
+const DATA = [
+  {
+    key: 'commitments',
+    title: 'Commitments',
+    color: '#B5482B',
+    soft: '#F6E7E1',
+    items: [
+      { id:'c1', name:'Tng Card', amt:100.00 },
+      { id:'c2', name:'Petrol', amt:280.00 },
+      { id:'c3', name:'Car Loan (9y)', amt:540.00 },
+      { id:'c4', name:'House Bills', note:'Netflix · Prime Video · Disney · Utilities', amt:270.00 },
+      { id:'c5', name:'Phone Bill', note:'Auto-deduct · MAE', amt:69.00 },
+      { id:'c6', name:'Google One', note:'Auto-deduct · MAE', amt:8.90 },
+      { id:'c7', name:'Spotify', note:'Auto-deduct · MAE', amt:17.90 },
+      { id:'c8', name:'Gym Membership', note:'Auto-deduct · MAE', amt:170.00 },
+    ]
+  },
+  {
+    key: 'savings',
+    title: 'Savings',
+    color: '#A9822F',
+    soft: '#F1E9D6',
+    sub: 'MAE / Bank Islam',
+    items: [
+      { id:'s1', name:'Car Roadtax', amt:100.00 },
+      { id:'s2', name:'Travel', amt:260.00 },
+      { id:'s3', name:'Wedding', amt:140.00 },
+      { id:'s4', name:'Deepavali Fund', amt:100.00 },
+      { id:'s5', name:'Car Service', amt:100.00 },
+      { id:'s6', name:'Emergency', note:'Bank Islam', amt:200.00 },
+    ]
+  },
+  {
+    key: 'investments',
+    title: 'Investments',
+    color: '#2F6B4F',
+    soft: '#E4EEE8',
+    items: [
+      { id:'i1', name:'i-Saraan EPF', note:'HLB Bank', amt:150.00 },
+      { id:'i2', name:'SSPN', note:'PTPTN · MAE Bank', amt:50.00 },
+    ]
+  }
+];
+
+const STORAGE_KEY = 'ledger:ticks';
+const REMARKS_KEY = 'ledger:general-remarks';
+let ticks = {};
+
+function fmt(n){
+  return 'RM ' + n.toLocaleString('en-MY', { minimumFractionDigits:2, maximumFractionDigits:2 });
+}
+
+async function loadTicks(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    ticks = res && res.value ? JSON.parse(res.value) : {};
+  }catch(e){
+    ticks = {};
+  }
+}
+
+async function saveTicks(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(ticks), false);
+  }catch(e){ /* best effort */ }
+}
+
+async function loadGeneralRemarks(){
+  try{
+    const res = await window.storage.get(REMARKS_KEY, false);
+    return res && res.value ? res.value : '';
+  }catch(e){
+    return '';
+  }
+}
+
+async function saveGeneralRemarks(text){
+  try{
+    await window.storage.set(REMARKS_KEY, text, false);
+  }catch(e){ /* best effort */ }
+}
+
+function categoryTotal(cat){
+  return cat.items.reduce((sum, it) => sum + it.amt, 0);
+}
+
+function render(){
+  document.getElementById('payFigure').textContent = fmt(BASIC_PAY);
+
+  const totals = DATA.map(cat => ({ ...cat, total: categoryTotal(cat) }));
+  const allocated = totals.reduce((s, c) => s + c.total, 0);
+  const remaining = BASIC_PAY - allocated;
+
+  document.getElementById('remainFigure').textContent = fmt(remaining);
+  document.getElementById('remainPct').textContent = Math.round((remaining / BASIC_PAY) * 100) + '% of pay';
+
+  // allocation bar
+  const track = document.getElementById('allocTrack');
+  track.innerHTML = '';
+  const legend = document.getElementById('allocLegend');
+  legend.innerHTML = '';
+
+  const segments = [...totals.map(c => ({ label:c.title, color:c.color, value:c.total })),
+                     { label:'Remaining', color:'#1E2A26', value: Math.max(remaining,0) }];
+
+  segments.forEach(seg => {
+    const pct = (seg.value / BASIC_PAY) * 100;
+    const div = document.createElement('div');
+    div.className = 'alloc-seg';
+    div.style.width = pct + '%';
+    div.style.background = seg.color;
+    track.appendChild(div);
+
+    const item = document.createElement('div');
+    item.innerHTML = `<span class="dot" style="background:${seg.color}"></span>${seg.label} <strong>${fmt(seg.value)}</strong>`;
+    legend.appendChild(item);
+  });
+
+  // cards
+  const grid = document.getElementById('cardGrid');
+  grid.innerHTML = '';
+  totals.forEach(cat => {
+    const card = document.createElement('div');
+    card.className = 'card';
+
+    const doneSum = cat.items.reduce((s,it) => s + (ticks[it.id] ? it.amt : 0), 0);
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="card-title"><span class="swatch" style="background:${cat.color}"></span>${cat.title}</div>
+        <div class="card-total">${fmt(cat.total)}</div>
+      </div>
+      ${cat.sub ? `<p class="card-sub">${cat.sub}</p>` : '<p class="card-sub">&nbsp;</p>'}
+      <ul class="items">
+        ${cat.items.map(it => `
+          <li class="${ticks[it.id] ? 'done' : ''}" data-id="${it.id}">
+            <input type="checkbox" class="chk" ${ticks[it.id] ? 'checked' : ''} data-id="${it.id}">
+            <span class="item-body">
+              <span class="item-name">${it.name}</span>
+              ${it.note ? `<span class="item-note">${it.note}</span>` : ''}
+            </span>
+            <span class="item-amt">${fmt(it.amt)}</span>
+          </li>
+        `).join('')}
+      </ul>
+      <div class="card-foot">
+        <span>Settled</span>
+        <b>${fmt(doneSum)} / ${fmt(cat.total)}</b>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.chk').forEach(box => {
+    box.addEventListener('change', async (e) => {
+      const id = e.target.getAttribute('data-id');
+      ticks[id] = e.target.checked;
+      await saveTicks();
+      render();
+    });
+  });
+}
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  ticks = {};
+  await saveTicks();
+  render();
+});
+
+(() => {
+  const area = document.getElementById('generalRemarks');
+  const hint = document.getElementById('remarksHint');
+  let debounce;
+  area.addEventListener('input', (e) => {
+    clearTimeout(debounce);
+    const val = e.target.value;
+    debounce = setTimeout(async () => {
+      await saveGeneralRemarks(val);
+      hint.classList.add('show');
+      setTimeout(() => hint.classList.remove('show'), 1200);
+    }, 500);
+  });
+})();
+
+(async () => {
+  await loadTicks();
+  document.getElementById('generalRemarks').value = await loadGeneralRemarks();
+  render();
+})();
+</script>
+</body>
+</html>
