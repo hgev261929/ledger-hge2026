@@ -366,8 +366,8 @@ function fmt(n){
 
 async function loadTicks(){
   try{
-    const res = await window.storage.get(STORAGE_KEY, false);
-    ticks = res && res.value ? JSON.parse(res.value) : {};
+    const raw = localStorage.getItem(STORAGE_KEY);
+    ticks = raw ? JSON.parse(raw) : {};
   }catch(e){
     ticks = {};
   }
@@ -375,14 +375,13 @@ async function loadTicks(){
 
 async function saveTicks(){
   try{
-    await window.storage.set(STORAGE_KEY, JSON.stringify(ticks), false);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ticks));
   }catch(e){ /* best effort */ }
 }
 
 async function loadGeneralRemarks(){
   try{
-    const res = await window.storage.get(REMARKS_KEY, false);
-    return res && res.value ? res.value : '';
+    return localStorage.getItem(REMARKS_KEY) || '';
   }catch(e){
     return '';
   }
@@ -390,7 +389,7 @@ async function loadGeneralRemarks(){
 
 async function saveGeneralRemarks(text){
   try{
-    await window.storage.set(REMARKS_KEY, text, false);
+    localStorage.setItem(REMARKS_KEY, text);
   }catch(e){ /* best effort */ }
 }
 
